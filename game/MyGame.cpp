@@ -12,10 +12,145 @@ CMyGame::~CMyGame(void)
 {
 }
 
+//declare useful parameters
+float check = 0.5; // = cos(60) or sin(30) - could be "sqrt(2)/2" (cos/sin[45]) if you only want 1 arrow lit at any time, but 0.5 allows for "diagonal" representation;
+TVector<float, Sint16> displacement;
+float dist, speed, inner, cosAng, outer, sinAng, cosSpeed, innerEnemy, cosAngEnemy,v=500;
+bool pursuit = true, shoot = false; //determines drone's flight behaviour (pursue/evade) and determines whether or not the plane is shooting
 // This functions controls the panel based on drone's and enemy's relational position
 // Could also implement simple AI for the drone (auto-pilot + auto-shoot)
 void ControlObjects(CSpriteDrone& drone, CSprite& enemy, CSpritePanel& panel)
 {
+	displacement = enemy.GetPos() - drone.GetPos();
+	dist = Length(displacement);
+	panel.distance = dist;
+	cosSpeed = Dot(drone.GetVelocity(), enemy.GetVelocity()) / (Length(drone.GetVelocity()) * Length(enemy.GetVelocity())); // cos of the angle between the two plane's headings
+	if (cosAng > 0)
+	{
+		speed = 200 - (Length(enemy.GetVelocity()) * cosSpeed); //speed at which the two planes are closing on each other, assuming the drone is flying at minimum speed (250)
+	}//if Length(drone.GetVelocity) or v is used, then unnecessary evasive action can occur while far away
+	else
+	{
+		speed = -200 + (Length(enemy.GetVelocity()) * cosSpeed);
+	}
+	inner = Dot(drone.GetVelocity(), displacement);
+	cosAng = inner / (Length(drone.GetVelocity()) * dist); // cos = dot/|v1||v2|
+	outer = Cross(drone.GetVelocity(), displacement);
+	sinAng = outer / (Length(drone.GetVelocity()) * dist); // sin = cross/|v1||v2|
+	innerEnemy = Dot(enemy.GetVelocity(), displacement);
+	cosAngEnemy = innerEnemy / (Length(enemy.GetVelocity()) * dist);
+	
+	if (dist>2000 && panel.front==true && v < 1250)
+	{ //speed up when far away + looking at the enemy
+		v = v + 10;
+	}
+	else if (dist <1750 && v > 200)
+	{//slow down when close to avoid runing headlong into the enemy, and to stay close if evasive action is needed
+		v = v - max((v - 200) / 50, 5);
+	}
+	else if (v < 200)
+	{//if the slow down function over-corrects
+		v++;
+	}
+	drone.SetSpeed(v);
+	
+	if (dist > 800)
+	{
+		pursuit = true; //pursuit action is needed
+	}
+	else if (cosAngEnemy > 0)
+	{
+		if ((dist - speed) < 250 || (dist < 400 && cosAngEnemy > sqrt(2) / 2) || (dist < 200)) //if enemy is closing too fast OR (enemy is too close AND looking at the drone) OR enemy is even closer
+		{
+			pursuit = false; //evasive action is needed
+		}
+	}
+	else if (shoot == true) //if evasive action is NOT needed, and the drone IS shooting
+	{ //this branch rarely changes anything (dist<800, evasive action WAS needed, but the ENEMY has turned away from our fire)
+		pursuit = true;
+	}
+
+	if (dist > 500 || cosAng <= 0)
+	{
+		shoot = false;
+	}
+	else // enemy is close AND ahead of us
+	{
+		shoot = true;
+		if (sinAng > 0)
+		{
+			drone.shootLeft();
+		}
+		else
+		{
+			drone.shootRight();
+		}
+	}
+
+	if (cosAng > check)
+	{
+		panel.front = true; // does not require "panel.back=false", as it must necessarily pass through -check<cosAng<check which turns off both arrows
+	}
+	else if (cosAng < -check)
+	{
+		panel.back = true;
+	}
+	else
+	{
+		panel.front = false;
+		panel.back = false;
+	}
+
+	if (sinAng > check)
+	{
+		panel.left = true;//does not require "panel.right=false"
+	}
+	else if (sinAng < -check)
+	{
+		panel.right = true;
+	}
+	else
+	{
+		panel.right = false;
+		panel.left = false;
+	}
+
+	if (pursuit == false || (shoot == true && abs(dist * sinAng) < 50)) //50 is approximately the distance from the drone's centre to each gun
+	{ //Evasive action OR the enemy is positioned in between the two guns' trajectories
+		if (cosAng > -0.999) //could have been "cosAng!=-1", but this leads to a visually-displeasing "vibrating" behaviour as the drone over-corrects with each press of L/R
+		{
+			if (sinAng < 0)
+			{//turn away from enemy
+				drone.turnLeft();
+			}
+			else
+			{
+				drone.turnRight();
+			}
+		}
+		else
+		{//go straight until distance==800
+			drone.goStraight();
+		}
+	}
+	else
+	{ //Pursuit action
+		if (cosAng < 0.999)
+		{
+			if (sinAng > 0)
+			{
+				drone.turnLeft();
+			}
+			else
+			{
+				drone.turnRight();
+			}
+		}
+		else
+		{
+			drone.goStraight();
+		}
+	}
 	// TO DO: Insert your code here
 
 }

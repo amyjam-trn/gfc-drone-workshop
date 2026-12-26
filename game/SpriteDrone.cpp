@@ -70,14 +70,12 @@ void CSpriteDrone::DrawVector(CVector v, CGraphics* g, CColor color, float fArro
 
 }
 
+
 void CSpriteDrone::OnUpdate(Uint32 time, Uint32 deltaTime)
 {
-	// speed
-	float v = 250;
 
-	// set speed
-	SetSpeed(v);
-	
+	//SetSpeed() is now in MyGame.cpp, not here
+	float v = 250;
 	// turn...
 	float dir = GetDirection();
 	if (turn > 0)
