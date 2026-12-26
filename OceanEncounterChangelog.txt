@@ -1,0 +1,22 @@
+CHANGELOG:
+SpriteDrone.cpp:
+
+- Line 76-78: declare v =250 for turn calculations. Removed SetSpeed() and moved it into MyGame.cpp
+
+MyGame.cpp:
+
+- L15-19: declare useful variables
+
+- L24-26: calculate + display panel.distance
+
+- L27-41: calculations for cos/sin/cosEnemy/speed
+
+- L43-55 speed up or slow down depending on distance to target
+
+- L57-71: determines whether the drone should be in pursuit or evade mode
+
+- L73-88: determines whether or not the drone should fire
+
+- L90-116: display panel arrows
+
+- L118-153: turn or go straight depending on angles and pursuit/evade
